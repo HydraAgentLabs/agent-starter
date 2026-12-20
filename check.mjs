@@ -1,23 +1,39 @@
-import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+
 const base='https://hydra-agent-api-production.up.railway.app'
-const input={group:'store',metric:'units',records:[
-  {store:'North',units:3},{store:'North',units:3},{store:'South',units:null}
-]}
-const headers={'Content-Type':'application/json',Accept:'application/json, text/event-stream','X-Hydra-Probe':'test'}
-async function call(protocol,method,params){
-  const res=await fetch(base+'/'+protocol,{method:'POST',headers,redirect:'error',
-    signal:AbortSignal.timeout(15000),body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})})
-  if(!res.ok)throw Error(protocol+' HTTP '+res.status)
-  const {result,error}=await res.json()
-  if(error||result?.isError)throw Error(protocol+' rejected the sample')
-  return result
+const headers={'Content-Type':'application/json',Accept:'application/json, text/event-stream','X-Hydra-Probe':'test','X-Hydra-Source':'github'}
+const samples={
+ quality:{group:'store',metric:'units',records:[{store:'North',units:3},{store:'North',units:3},{store:'South',units:null}]},
+ audit:{key:'order',required:['region'],records:[{order:'T1',region:'EU'},{order:'T1',region:''}]},
+ reconcile:{expected:[{id:'T1',cents:500},{id:'T2',cents:200}],actual:[{id:'T1',cents:450},{id:'T3',cents:250}]},
+ analyze:{group:'store',metric:'units',records:[1,2,3,4,50].map(units=>({store:'West',units}))}
 }
-const expected={rows:3,missing:1,duplicates:1}
-const mcp=await call('mcp','tools/call',{name:'quality',arguments:input})
-assert.deepEqual(mcp.structuredContent,expected)
-console.log('MCP passed',mcp.structuredContent)
-const a2a=await call('a2a','message/send',{message:{kind:'message',role:'user',messageId:randomUUID(),
-  parts:[{kind:'data',data:{tool:'quality',...input}}]}})
-assert.deepEqual(a2a.parts[0].data,expected)
-console.log('A2A passed',a2a.parts[0].data)
+async function request(path,data){
+ const r=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(15000),redirect:'error'})
+ if(!r.ok)throw Error(path+' returned HTTP '+r.status+'. Check /agents for examples. No payment attempted.')
+ const json=await r.json()
+ if(json.error||json.result?.isError)throw Error('Sample rejected at '+path)
+ return json
+}
+async function rpc(path,method,params){
+ const {result}=await request(path,{jsonrpc:'2.0',id:1,method,params})
+ return result
+}
+const selected=process.argv[2]||'all'
+if(selected!=='all'&&!Object.hasOwn(samples,selected))throw Error('Choose audit, reconcile, quality, analyze or all')
+const tools=(await rpc('/mcp','tools/list',{})).tools
+for(const [tool,input] of Object.entries(samples)){
+ if(selected!=='all'&&tool!==selected)continue
+ assert(tools.some(t=>t.name===tool))
+ const rest=await request('/v1/'+tool,input)
+ const mcp=await rpc('/mcp','tools/call',{name:tool,arguments:input})
+ const a2a=await rpc('/a2a','message/send',{message:{kind:'message',role:'user',messageId:randomUUID(),parts:[{kind:'data',data:{tool,...input}}]}})
+ assert.deepEqual(rest,mcp.structuredContent)
+ assert.deepEqual(rest,a2a.parts[0].data)
+ if(tool==='quality')assert.deepEqual(rest,{rows:3,missing:1,duplicates:1})
+ if(tool==='audit')assert.deepEqual(rest.issues,[{row:2,missing:['region'],duplicateOf:1}])
+ if(tool==='analyze')assert.equal(rest.groups[0].outliers,1)
+ if(tool==='reconcile')assert.deepEqual([rest.balanced,rest.deltaCents,rest.changed,rest.extra,rest.missing],[false,0,1,1,1])
+ console.log(tool+' passed over REST, MCP and A2A',rest)
+}

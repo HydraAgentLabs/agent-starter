@@ -1,17 +1,44 @@
-# Find duplicate rows and missing values before import
+# Catch duplicate orders and mismatched exports before import
 
-Use Node.js 20 or newer. Run **node check.mjs** from this folder. No dependencies, API keys, wallet or payment required. The script sends three fictional records to each free endpoint and stops if either result differs from the expected counts.
+HydraAgentLabs provides four free data checks for AI agents over REST, MCP and A2A. Use fictional records only. No account, wallet, API key or package installation is needed.
 
-The second row repeats the first. The third has no units value. Expect three rows, one duplicate and one missing metric. Flag the batch for review if either count is positive. Matching values can represent legitimate transactions, so preserve the original rows.
+[Try the browser demo](https://hydra-agent-api-production.up.railway.app/demo#batch) · [Download examples](https://github.com/HydraAgentLabs/agent-starter/archive/refs/heads/main.zip) · [Free OpenAPI specification](https://hydra-agent-api-production.up.railway.app/analytics.json)
 
-## Connect an agent
+## Find a mismatch that totals alone miss
 
-- [MCP endpoint](https://hydra-agent-api-production.up.railway.app/mcp) supports tools/list and tools/call. Select quality for a preflight check or analyze for group summaries.
-- [A2A agent card](https://hydra-agent-api-production.up.railway.app/.well-known/agent-card.json) describes message/send. Send a single data part with tool, group, metric and records.
-- [Request examples](https://hydra-agent-api-production.up.railway.app/agents) include a larger grouped analysis.
+Unzip the download, open the folder and run with Node.js 20 or newer.
 
-Use synthetic data only. Supply a nonempty string group and a numeric or null metric. Keep batches within 2,000 flat records, 100 groups and 256 KiB. Duplicate detection compares complete flat rows. Missing counts refer to the selected metric.
+```sh
+node check.mjs reconcile
+```
 
-Keep X-Hydra-Probe set to test for sample runs. For independent agent use, omit the test header and optionally declare the actual referral directory with X-Hydra-Source. Never send secrets. See [privacy](https://hydra-agent-api-production.up.railway.app/privacy).
+Both fictional exports total 700 cents. Order T1 is short by 50 cents, T2 is missing and T3 is unexpected. The agent should hold this batch for review even though the net difference is zero. Keep the original data intact.
 
-Support via hydraagentlabs@gmail.com
+| Command | Expected result |
+|---|---|
+| `node check.mjs audit` | Row 2 repeats the first order ID and lacks a region |
+| `node check.mjs quality` | Three rows, one duplicate and one missing metric |
+| `node check.mjs analyze` | One outlier among five observations |
+| `node check.mjs` | All four checks agree across all three protocols |
+
+The script sends synthetic requests tagged as tests to the hosted service and exits with an error on mismatch. It never signs or pays. If you see HTTP 429, wait at least one minute.
+
+## Connect a client
+
+- [MCP over HTTP](https://hydra-agent-api-production.up.railway.app/mcp) supports initialize, tools/list and tools/call. Set the remote server URL in your client and select audit, reconcile, quality or analyze.
+- [A2A agent card](https://hydra-agent-api-production.up.railway.app/.well-known/agent-card.json) lists message/send examples. Supply one data part with the tool name and fields.
+- [Copyable JSON requests](https://hydra-agent-api-production.up.railway.app/start.json) include the expected result for each tool.
+
+```sh
+curl -sS https://hydra-agent-api-production.up.railway.app/v1/audit \
+  -H 'Content-Type: application/json' -H 'X-Hydra-Probe: test' \
+  -d '{"key":"id","required":["region"],"records":[{"id":"A","region":"EU"},{"id":"A","region":""}]}'
+```
+
+Use a maximum of 256 KiB. Audit and reconcile accept up to 1,000 rows per list. Use unique string IDs per export and integer cents in a single currency for reconciliation. Quality and analyze accept up to 2,000 flat records and 100 groups.
+
+## Help us improve
+
+Keep the test header on sample runs. For independent integrations only, omit that header and optionally set X-Hydra-Source to github if you found us here. Never send secrets, personal information or real customer records. [Privacy](https://hydra-agent-api-production.up.railway.app/privacy).
+
+Tell us which tool you tried, the protocol, HTTP status and what you expected at hydraagentlabs@gmail.com. Use a fictional example. Do not include credentials, logs or payment headers.
