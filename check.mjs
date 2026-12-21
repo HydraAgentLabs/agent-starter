@@ -4,6 +4,8 @@ import {randomUUID} from 'node:crypto'
 const base='https://hydra-agent-api-production.up.railway.app'
 const headers={'Content-Type':'application/json',Accept:'application/json, text/event-stream','X-Hydra-Probe':'test','X-Hydra-Source':'github'}
 const samples={
+ import_plan:{key:'sku',required:['units'],records:[{sku:'A',units:0},{sku:'A',units:0},{sku:'B',units:3},{sku:'B',units:4},{sku:'C',units:null}]},
+ schema_drift:{baseline:[{units:4,region:'West',active:true}],incoming:[{units:'4',active:null,zone:'West'}]},
  quality:{group:'store',metric:'units',records:[{store:'North',units:3},{store:'North',units:3},{store:'South',units:null}]},
  audit:{key:'order',required:['region'],records:[{order:'T1',region:'EU'},{order:'T1',region:''}]},
  reconcile:{expected:[{id:'T1',cents:500},{id:'T2',cents:200}],actual:[{id:'T1',cents:450},{id:'T3',cents:250}]},
@@ -21,7 +23,7 @@ async function rpc(path,method,params){
  return result
 }
 const selected=process.argv[2]||'all'
-if(selected!=='all'&&!Object.hasOwn(samples,selected))throw Error('Choose audit, reconcile, quality, analyze or all')
+if(selected!=='all'&&!Object.hasOwn(samples,selected))throw Error('Choose import_plan, schema_drift, audit, reconcile, quality, analyze or all')
 const tools=(await rpc('/mcp','tools/list',{})).tools
 for(const [tool,input] of Object.entries(samples)){
  if(selected!=='all'&&tool!==selected)continue
@@ -33,6 +35,11 @@ for(const [tool,input] of Object.entries(samples)){
  assert.deepEqual(rest,a2a.parts[0].data)
  if(tool==='quality')assert.deepEqual(rest,{rows:3,missing:1,duplicates:1})
  if(tool==='audit')assert.deepEqual(rest.issues,[{row:2,missing:['region'],duplicateOf:1}])
+ if(tool==='import_plan')assert.deepEqual(rest,{decision:'hold',insert:[1],skip:[{row:2,duplicateOf:1}],review:[{row:3,reason:'conflicting_id'},{row:4,reason:'conflicting_id'},{row:5,reason:'incomplete'}]})
+ if(tool==='schema_drift'){
+  assert.equal(rest.decision,'review')
+  assert.deepEqual(rest.changes,[{field:'units',reason:'new_type',unexpected:['string']},{field:'region',reason:'removed'},{field:'active',reason:'lower_coverage',baselineFilled:1,incomingFilled:0},{field:'zone',reason:'added'}])
+ }
  if(tool==='analyze')assert.equal(rest.groups[0].outliers,1)
  if(tool==='reconcile')assert.deepEqual([rest.balanced,rest.deltaCents,rest.changed,rest.extra,rest.missing],[false,0,1,1,1])
  console.log(tool+' passed over REST, MCP and A2A',rest)
