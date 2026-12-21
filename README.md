@@ -1,3 +1,5 @@
+<p align="center"><img src="./HydraAgentLabs.png" alt="HydraAgentLabs" width="240"></p>
+
 # Plan an import and catch schema drift before writing data
 
 HydraAgentLabs provides six free data checks for AI agents over REST, MCP and A2A. Use fictional records only. No account, wallet, API key or package installation is needed.
