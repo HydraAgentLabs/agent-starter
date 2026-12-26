@@ -2,9 +2,17 @@
 
 # Plan an import and catch schema drift before writing data
 
-HydraAgentLabs provides six free data checks for AI agents over REST, MCP and A2A. Use fictional records only. No account, wallet, API key or package installation is needed.
+HydraAgentLabs provides eight free data checks for AI agents over REST, MCP and A2A. Use fictional records only. No account, wallet, API key or package installation is needed.
 
 [Try the browser demo](https://hydra-agent-api-production.up.railway.app/demo#batch) · [Download examples](https://github.com/HydraAgentLabs/agent-starter/archive/refs/heads/main.zip) · [Free OpenAPI specification](https://hydra-agent-api-production.up.railway.app/analytics.json)
+
+## Invoice reconciliation and supplier prices
+
+Run `node check.mjs invoice_reconcile` or [try the invoice example](https://hydra-agent-api-production.up.railway.app/demo#invoice_reconcile). The purchase order and invoice both total 700 cents. Line 1 changes from two units at 350 cents to one at 700, and a free line disappears. Expect `hold` even though the subtotal is correct. Match by unique line ID and use pre-tax integer cents without fees or discounts. This check never authorizes payment.
+
+Run `node check.mjs supplier_prices` or [try the supplier example](https://hydra-agent-api-production.up.railway.app/demo#supplier_prices). A box rises from 1000 to 1050 cents. That meets the 500 basis point (5%) threshold. A second SKU changes from each to case, so review both. Added and removed SKUs also require review. Increases from zero have no percentage change.
+
+Use one supplier and one shared three-letter currency per request. Each list accepts up to 1,000 rows within 256 KiB total. Reports count every difference and show the first 50 with one-based row numbers.
 
 ## Can your agent tell a duplicate from a conflict?
 
@@ -45,13 +53,13 @@ Use `balanced` for the import decision. Show every entry in `differences`, inclu
 | `node check.mjs audit` | Row 2 repeats the first order ID and lacks a region |
 | `node check.mjs quality` | Three rows, one duplicate and one missing metric |
 | `node check.mjs analyze` | One outlier among five observations |
-| `node check.mjs` | All seven examples across six tools agree across all three protocols |
+| `node check.mjs` | All nine examples across eight tools agree across all three protocols |
 
 The script sends synthetic requests tagged as tests to the hosted service and exits with an error on mismatch. It never signs or pays. If you see HTTP 429, wait at least one minute.
 
 ## Connect a client
 
-- [MCP over HTTP](https://hydra-agent-api-production.up.railway.app/mcp) supports initialize, tools/list and tools/call. Set the remote server URL in your client and select import_plan, schema_drift, audit, reconcile, quality or analyze.
+- [MCP over HTTP](https://hydra-agent-api-production.up.railway.app/mcp) supports initialize, tools/list and tools/call. Set the remote server URL in your client and select invoice_reconcile, supplier_prices, import_plan, schema_drift, audit, reconcile, quality or analyze.
 - [A2A agent card](https://hydra-agent-api-production.up.railway.app/.well-known/agent-card.json) lists message/send examples. Supply one data part with the tool name and fields.
 - [Copyable JSON requests](https://hydra-agent-api-production.up.railway.app/start.json) include the expected result for each tool.
 

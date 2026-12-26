@@ -4,6 +4,8 @@ import {randomUUID} from 'node:crypto'
 const base='https://hydra-agent-api-production.up.railway.app'
 const headers={'Content-Type':'application/json',Accept:'application/json, text/event-stream','X-Hydra-Probe':'test','X-Hydra-Source':'github'}
 const samples={
+ invoice_reconcile:{"currency":"EUR","purchaseOrder":[{"lineId":"1","sku":"A","quantity":2,"unitCents":350},{"lineId":"2","sku":"B","quantity":1,"unitCents":0}],"invoice":[{"lineId":"1","sku":"A","quantity":1,"unitCents":700}],"subtotalCents":700},
+ supplier_prices:{"currency":"EUR","thresholdBps":500,"baseline":[{"sku":"A","unit":"box","unitCents":1000},{"sku":"B","unit":"each","unitCents":250}],"incoming":[{"sku":"A","unit":"box","unitCents":1050},{"sku":"B","unit":"case","unitCents":230}]},
  import_plan:{key:'sku',required:['units'],records:[{sku:'A',units:0},{sku:'A',units:0},{sku:'B',units:3},{sku:'B',units:4},{sku:'C',units:null}]},
  schema_drift:{baseline:[{units:4,region:'West',active:true}],incoming:[{units:'4',active:null,zone:'West'}]},
  quality:{group:'store',metric:'units',records:[{store:'North',units:3},{store:'North',units:3},{store:'South',units:null}]},
@@ -23,7 +25,7 @@ async function rpc(path,method,params){
  return result
 }
 const selected=process.argv[2]||'all'
-if(selected!=='all'&&!Object.hasOwn(samples,selected))throw Error('Choose import_plan, schema_drift, audit, reconcile, quality, analyze or all')
+if(selected!=='all'&&!Object.hasOwn(samples,selected))throw Error('Choose invoice_reconcile, supplier_prices, import_plan, schema_drift, audit, reconcile, quality, analyze or all')
 const tools=(await rpc('/mcp','tools/list',{})).tools
 const missingZero={expected:[{id:'T1',cents:700},{id:'T2',cents:0}],actual:[{id:'T1',cents:700}]}
 for(const [tool,input] of [...Object.entries(samples),['reconcile',missingZero]]){
@@ -42,6 +44,8 @@ for(const [tool,input] of [...Object.entries(samples),['reconcile',missingZero]]
   assert.deepEqual(rest.changes,[{field:'units',reason:'new_type',unexpected:['string']},{field:'region',reason:'removed'},{field:'active',reason:'lower_coverage',baselineFilled:1,incomingFilled:0},{field:'zone',reason:'added'}])
  }
  if(tool==='analyze')assert.equal(rest.groups[0].outliers,1)
+ if(tool==='invoice_reconcile')assert.deepEqual([rest.decision,rest.changed,rest.missing,rest.subtotalMatches,rest.deltaCents],['hold',1,1,true,0])
+ if(tool==='supplier_prices')assert.deepEqual([rest.decision,rest.flaggedIncreases,rest.unitChanges,rest.reviewCount],['review',1,1,2])
  if(input===missingZero){
   assert.deepEqual(rest,{balanced:false,matched:1,missing:1,extra:0,changed:0,deltaCents:0,
    differences:[{expectedRow:2,actualRow:null,deltaCents:0}],truncated:false})
