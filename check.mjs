@@ -1,3 +1,4 @@
+import {readRpc} from './rpc.mjs'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 
@@ -16,12 +17,12 @@ const samples={
 async function request(path,data){
  const r=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(15000),redirect:'error'})
  if(!r.ok)throw Error(path+' returned HTTP '+r.status+'. Check /agents for examples. No payment attempted.')
- const json=await r.json()
+ const json=path==='/mcp'?await readRpc(r,data.id):await r.json()
  if(json.error||json.result?.isError)throw Error('Sample rejected at '+path)
  return json
 }
 async function rpc(path,method,params){
- const {result}=await request(path,{jsonrpc:'2.0',id:1,method,params})
+ const {result}=await request(path,{jsonrpc:'2.0',id:randomUUID(),method,params})
  return result
 }
 const selected=process.argv[2]||'all'

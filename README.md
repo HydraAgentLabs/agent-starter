@@ -6,12 +6,13 @@ HydraAgentLabs provides eight free data checks for AI agents over REST, MCP and 
 
 [Try the browser demo](https://hydra-agent-api-production.up.railway.app/demo#batch) · [Download examples](https://github.com/HydraAgentLabs/agent-starter/archive/refs/heads/main.zip) · [Free OpenAPI specification](https://hydra-agent-api-production.up.railway.app/analytics.json)
 
-## Try v1.4.1 without a wallet
+## Try v1.4.2 without a wallet
 
 Download and unzip the examples above. From that folder, use Node.js 20 or newer. Both scripts contact the public devnet with marked synthetic tests. They never sign requests or submit payments.
 
 ```sh
 node journeys.mjs
+# Wait 60 seconds before running the next suite to respect the public request limit.
 node check.mjs all
 ```
 
@@ -111,3 +112,9 @@ Use a maximum of 256 KiB. Import Plan and Schema Drift use flat records with at 
 Keep the test header on sample runs. For independent integrations only, omit that header and optionally set X-Hydra-Source to github if you found us here. Never send secrets, personal information or real customer records. [Privacy](https://hydra-agent-api-production.up.railway.app/privacy).
 
 Tell us which tool you tried, the protocol, HTTP status and what you expected at hydraagentlabs@gmail.com. Use a fictional example. Do not include credentials, logs or payment headers.
+
+### Reliability checks (v1.4.2)
+
+Keep `rpc.mjs` beside `check.mjs`. Run `node --test rpc.test.mjs` offline to exercise JSON and streamed MCP responses. The starter limits replies to 1 MiB and uses a 15-second request deadline.
+
+Run `node journeys.mjs tasks` for free synthetic A2A checks including concurrent reads. Read artifacts immediately. A task ID grants access to the result for at most five minutes and can expire earlier on eviction or restart. Stop polling on error `-32001`.

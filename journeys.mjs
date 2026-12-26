@@ -60,6 +60,15 @@ async function tasks() {
   assert(task.id && task.artifacts.length)
   const read = await rpc('tasks/get', {id:task.id})
   assert.deepEqual(read.result, task)
+  const invalid = await rpc('tasks/get', {id:task.id,historyLength:-1})
+  assert.equal(invalid.error.code, -32602)
+  const pair = await Promise.all([send({hydraTask:true}),send({hydraTask:true})])
+  assert.equal(new Set([task.id,...pair.map(t=>t.id)]).size,3)
+  await Promise.all(pair.map(async t=>{
+    assert.equal(t.kind,'task')
+    assert.deepEqual((await rpc('tasks/get',{id:t.id})).result,t)
+  }))
+  console.log('Concurrent task reads and invalid history length passed')
   console.log('Direct response, unknown ID recovery and completed task retrieval passed')
 }
 

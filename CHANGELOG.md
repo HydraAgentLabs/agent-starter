@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.2 — 2026-12-26
+
+- Read MCP JSON or server-sent events, match request IDs and stop after the matching result.
+- Check concurrent A2A task retrieval and invalid history lengths. Task IDs may expire after five minutes or sooner on eviction or restart.
+
 ## v1.4.1 — 2026-12-26
 
 - Added four [wallet-free quote journeys](journeys.mjs) that verify the expected HTTP 402, the separate free HTTP 200 response and the sample result.
