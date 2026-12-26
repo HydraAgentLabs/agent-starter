@@ -6,6 +6,39 @@ HydraAgentLabs provides eight free data checks for AI agents over REST, MCP and 
 
 [Try the browser demo](https://hydra-agent-api-production.up.railway.app/demo#batch) · [Download examples](https://github.com/HydraAgentLabs/agent-starter/archive/refs/heads/main.zip) · [Free OpenAPI specification](https://hydra-agent-api-production.up.railway.app/analytics.json)
 
+## Try v1.4.1 without a wallet
+
+Download and unzip the examples above. From that folder, use Node.js 20 or newer. Both scripts contact the public devnet with marked synthetic tests. They never sign requests or submit payments.
+
+```sh
+node journeys.mjs
+node check.mjs all
+```
+
+[See the release notes](CHANGELOG.md). The first command checks all four unsigned quotes and A2A recovery. The second runs the eight free services over REST, MCP and A2A, including a missing zero-value order.
+
+### From a quote to a free check
+
+An unsigned POST to a quoted endpoint returns **HTTP 402**. This is expected. Its JSON body includes a related free example in `freeTrial`. The example checks separate synthetic data. It does not execute the quoted operation on your input.
+
+| Run one example | Quote endpoint | Free endpoint | Expected sample result |
+|---|---|---|---|
+| `node journeys.mjs clean` | `/v1/clean` | `/v1/audit` | `ready=false` |
+| `node journeys.mjs validate` | `/v1/validate` | `/v1/schema_drift` | `review` |
+| `node journeys.mjs duplicates` | `/v1/duplicates` | `/v1/import_plan` | `hold` |
+| `node journeys.mjs stats` | `/v1/stats` | `/v1/analyze` | Two groups |
+
+[Read the runnable example](journeys.mjs). Check the method and URL against the table and the trusted service origin. Make a separate POST with `freeTrial.body` as JSON. Use fresh headers with `Content-Type: application/json` and `X-Hydra-Source: quote-trial`. Keep `X-Hydra-Probe: test` on sample runs. Never forward cookies, authorization or payment headers. A successful free check returns HTTP 200 even when the data needs review.
+
+### A2A task retrieval and recovery
+
+Run `node journeys.mjs tasks` to test both response types and one intentional lookup failure.
+
+1. Send `message/send` to `/a2a`. When `result.kind` is `message`, read `result.parts` and stop. A message ID cannot retrieve a task.
+2. To request a task, set `params.metadata.hydraTask` to `true` alongside `params.message`. Still check the returned kind. Help and large results may arrive as direct messages.
+3. For a completed task, read `result.artifacts` immediately. If you need a second read, call `tasks/get` with `params.id` set to the returned `result.id`. Keep that ID private. Anyone with it can read the result for up to five minutes on the same process. Restarts or eviction can end access sooner.
+4. On error `-32001`, stop polling that ID and inspect `error.data`. Use the original response if available. If a fresh analysis is needed, start a new synthetic request with a fresh message ID. Never substitute a context ID, message ID or JSON-RPC request ID.
+
 ## Invoice reconciliation and supplier prices
 
 Run `node check.mjs invoice_reconcile` or [try the invoice example](https://hydra-agent-api-production.up.railway.app/demo#invoice_reconcile). The purchase order and invoice both total 700 cents. Line 1 changes from two units at 350 cents to one at 700, and a free line disappears. Expect `hold` even though the subtotal is correct. Match by unique line ID and use pre-tax integer cents without fees or discounts. This check never authorizes payment.
