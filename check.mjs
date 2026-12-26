@@ -25,7 +25,8 @@ async function rpc(path,method,params){
 const selected=process.argv[2]||'all'
 if(selected!=='all'&&!Object.hasOwn(samples,selected))throw Error('Choose import_plan, schema_drift, audit, reconcile, quality, analyze or all')
 const tools=(await rpc('/mcp','tools/list',{})).tools
-for(const [tool,input] of Object.entries(samples)){
+const missingZero={expected:[{id:'T1',cents:700},{id:'T2',cents:0}],actual:[{id:'T1',cents:700}]}
+for(const [tool,input] of [...Object.entries(samples),['reconcile',missingZero]]){
  if(selected!=='all'&&tool!==selected)continue
  assert(tools.some(t=>t.name===tool))
  const rest=await request('/v1/'+tool,input)
@@ -41,6 +42,10 @@ for(const [tool,input] of Object.entries(samples)){
   assert.deepEqual(rest.changes,[{field:'units',reason:'new_type',unexpected:['string']},{field:'region',reason:'removed'},{field:'active',reason:'lower_coverage',baselineFilled:1,incomingFilled:0},{field:'zone',reason:'added'}])
  }
  if(tool==='analyze')assert.equal(rest.groups[0].outliers,1)
- if(tool==='reconcile')assert.deepEqual([rest.balanced,rest.deltaCents,rest.changed,rest.extra,rest.missing],[false,0,1,1,1])
+ if(input===missingZero){
+  assert.deepEqual(rest,{balanced:false,matched:1,missing:1,extra:0,changed:0,deltaCents:0,
+   differences:[{expectedRow:2,actualRow:null,deltaCents:0}],truncated:false})
+  console.log('Missing zero-value order T2 detected. Hold for review.')
+ }else if(tool==='reconcile')assert.deepEqual([rest.balanced,rest.deltaCents,rest.changed,rest.extra,rest.missing],[false,0,1,1,1])
  console.log(tool+' passed over REST, MCP and A2A',rest)
 }

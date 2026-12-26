@@ -25,12 +25,27 @@ Run `node check.mjs reconcile`.
 
 Both fictional exports total 700 cents. Order T1 is short by 50 cents, T2 is missing and T3 is unexpected. The agent should hold this batch for review even though the net difference is zero. Keep the original data intact.
 
+### Missing zero-value order
+
+The same command runs a second case suggested by [Brian Lee in the smolagents discussion](https://github.com/huggingface/smolagents/discussions/3561).
+
+```json
+{
+  "expected": [{"id":"T1","cents":700}, {"id":"T2","cents":0}],
+  "actual": [{"id":"T1","cents":700}]
+}
+```
+
+**Hold the batch.** Both totals are 700 cents, but T2 is missing. REST, MCP and A2A should return `balanced: false`, `missing: 1` and `deltaCents: 0`. The only difference has `expectedRow: 2`, `actualRow: null` and `deltaCents: 0`.
+
+Use `balanced` for the import decision. Show every entry in `differences`, including rows with a zero delta. Filtering those out would hide the reason for the hold.
+
 | Command | Expected result |
 |---|---|
 | `node check.mjs audit` | Row 2 repeats the first order ID and lacks a region |
 | `node check.mjs quality` | Three rows, one duplicate and one missing metric |
 | `node check.mjs analyze` | One outlier among five observations |
-| `node check.mjs` | All six checks agree across all three protocols |
+| `node check.mjs` | All seven examples across six tools agree across all three protocols |
 
 The script sends synthetic requests tagged as tests to the hosted service and exits with an error on mismatch. It never signs or pays. If you see HTTP 429, wait at least one minute.
 
