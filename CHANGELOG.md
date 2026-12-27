@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.0
+
+- Added business_research and a synthetic prospect check across REST, MCP and A2A.
+
 ## v1.4.2 — 2026-12-26
 
 - Read MCP JSON or server-sent events, match request IDs and stop after the matching result.

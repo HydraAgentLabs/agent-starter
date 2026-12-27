@@ -2,11 +2,19 @@
 
 # Plan an import and catch schema drift before writing data
 
-HydraAgentLabs provides eight free data checks for AI agents over REST, MCP and A2A. Use fictional records only. No account, wallet, API key or package installation is needed.
+HydraAgentLabs provides nine free data checks for AI agents over REST, MCP and A2A. Use fictional records only. No account, wallet, API key or package installation is needed.
 
 [Try the browser demo](https://hydra-agent-api-production.up.railway.app/demo#batch) · [Download examples](https://github.com/HydraAgentLabs/agent-starter/archive/refs/heads/main.zip) · [Free OpenAPI specification](https://hydra-agent-api-production.up.railway.app/analytics.json)
 
-## Try v1.4.2 without a wallet
+## Business Research & Verification
+
+Run `node check.mjs business_research` or [try the fictional prospect list](https://hydra-agent-api-production.up.railway.app/demo#business_research). Two records produce four findings on row 2. The company and domain repeat, the product source is missing and the contact uses an unexplained domain. Review the row before merging.
+
+POST `/v1/business_research` with expected and records. See [the full input schema](https://hydra-agent-api-production.up.railway.app/analytics.json). Up to 1,000 records and 256 KiB. Row 0 flags count mismatches. Only the first 50 findings are returned. This checks supplied fields offline. It cannot confirm buying intent, website content or email deliverability. Synthetic data only.
+
+## Try v1.5.0 without a wallet
+
+The full check pauses for 61 seconds to respect the free service limit. Run a single named check for a quicker result.
 
 Download and unzip the examples above. From that folder, use Node.js 20 or newer. Both scripts contact the public devnet with marked synthetic tests. They never sign requests or submit payments.
 
@@ -16,7 +24,7 @@ node journeys.mjs
 node check.mjs all
 ```
 
-[See the release notes](CHANGELOG.md). The first command checks all four unsigned quotes and A2A recovery. The second runs the eight free services over REST, MCP and A2A, including a missing zero-value order.
+[See the release notes](CHANGELOG.md). The first command checks all four unsigned quotes and A2A recovery. The second runs the nine free services over REST, MCP and A2A, including a missing zero-value order.
 
 ### From a quote to a free check
 
@@ -87,13 +95,13 @@ Use `balanced` for the import decision. Show every entry in `differences`, inclu
 | `node check.mjs audit` | Row 2 repeats the first order ID and lacks a region |
 | `node check.mjs quality` | Three rows, one duplicate and one missing metric |
 | `node check.mjs analyze` | One outlier among five observations |
-| `node check.mjs` | All nine examples across eight tools agree across all three protocols |
+| `node check.mjs` | All ten examples across nine tools agree across all three protocols |
 
 The script sends synthetic requests tagged as tests to the hosted service and exits with an error on mismatch. It never signs or pays. If you see HTTP 429, wait at least one minute.
 
 ## Connect a client
 
-- [MCP over HTTP](https://hydra-agent-api-production.up.railway.app/mcp) supports initialize, tools/list and tools/call. Set the remote server URL in your client and select invoice_reconcile, supplier_prices, import_plan, schema_drift, audit, reconcile, quality or analyze.
+- [MCP over HTTP](https://hydra-agent-api-production.up.railway.app/mcp) supports initialize, tools/list and tools/call. Set the remote server URL in your client and select business_research, invoice_reconcile, supplier_prices, import_plan, schema_drift, audit, reconcile, quality or analyze.
 - [A2A agent card](https://hydra-agent-api-production.up.railway.app/.well-known/agent-card.json) lists message/send examples. Supply one data part with the tool name and fields.
 - [Copyable JSON requests](https://hydra-agent-api-production.up.railway.app/start.json) include the expected result for each tool.
 
